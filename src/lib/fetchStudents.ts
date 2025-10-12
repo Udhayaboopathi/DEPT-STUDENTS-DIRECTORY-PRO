@@ -1,7 +1,10 @@
 import Papa from "papaparse";
 import type { Department, Student, StudentRaw, StudentsResponse } from "@/lib/types";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 
 const CSV_URL =
+  process.env.GOOGLE_SHEETS_CSV_URL ||
   "https://docs.google.com/spreadsheets/d/e/2PACX-1vS4bb92OQDW4YZkSik7ljCkdmzERn0t6qfnyDV0LiH5tc809BtrarkR4rLTYX99Mx0zx-b_PxRwYWNl/pub?output=csv";
 
 // Simple in-memory cache for server runtime
@@ -70,9 +73,23 @@ function normalizeStudent(row: StudentRaw): Student | null {
 export async function fetchStudents(force = false): Promise<StudentsResponse> {
   if (!force && cache && Date.now() - cache.ts < CACHE_TTL_MS) return cache.data;
 
-  const res = await fetch(CSV_URL, { next: { revalidate: 60 } });
-  if (!res.ok) throw new Error(`Failed to fetch CSV: ${res.status} ${res.statusText}`);
-  const csvText = await res.text();
+  let csvText: string;
+  try {
+    csvText = await fetchCsvWithRetry(CSV_URL, 2, 7000);
+  } catch (err: any) {
+    try {
+      // Try local sample fallback
+      const samplePath = join(process.cwd(), "public", "data", "sample.csv");
+      csvText = await readFile(samplePath, "utf8");
+      console.warn("Using local sample.csv due to fetch error:", err?.message || err);
+    } catch (e2) {
+      if (cache) {
+        console.warn("Using stale cached students due to fetch error:", err?.message || err);
+        return cache.data;
+      }
+      throw new Error(`Failed to fetch CSV and no fallback available: ${err?.message || err}`);
+    }
+  }
 
   const parsed = Papa.parse<StudentRaw>(csvText, {
     header: true,
@@ -100,6 +117,30 @@ export async function fetchStudents(force = false): Promise<StudentsResponse> {
   };
   cache = { data, ts: Date.now() };
   return data;
+}
+
+async function fetchCsvWithRetry(url: string, retries: number, timeoutMs: number): Promise<string> {
+  let lastErr: unknown = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const ac = new AbortController();
+    const id = setTimeout(() => ac.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { next: { revalidate: 60 }, signal: ac.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      const text = await res.text();
+      clearTimeout(id);
+      return text;
+    } catch (e) {
+      clearTimeout(id);
+      lastErr = e;
+      if (attempt < retries) {
+        const backoff = 500 * Math.pow(2, attempt);
+        await new Promise((r) => setTimeout(r, backoff));
+        continue;
+      }
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
 }
 
 export function groupByDomain(list: Student[]): Record<string, Student[]> {

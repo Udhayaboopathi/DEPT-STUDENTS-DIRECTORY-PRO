@@ -1,0 +1,4 @@
+Timestamp,Email address,Name,Department ,Interested Domain ,Mail ,Portfolio ,Upload Your Resume
+2025-10-11 10:00:00,alice@example.com,Alice Johnson,M.Sc Computer Science,Full Stack Web Development,alice@example.com,https://alice.dev,https://example.com/resume/alice
+2025-10-11 11:15:00,bob@example.com,Bob Kumar,M.Sc Data Science,"Data Science, Machine Learning",bob@example.com,,https://example.com/resume/bob
+2025-10-11 12:30:00,carol@example.com,Carol M,MCA,"Frontend Development, UI/UX Design",carol@example.com,,

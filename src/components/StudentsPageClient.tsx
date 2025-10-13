@@ -80,14 +80,7 @@ export default function StudentsPageClient({
         </div>
 
         {/* Refresh Indicator - Mobile Responsive */}
-        <div className="flex justify-start sm:justify-end">
-          <RefreshIndicator
-            isRefreshing={isRefreshing}
-            lastRefresh={lastRefresh}
-            error={error}
-            onManualRefresh={manualRefresh}
-          />
-        </div>
+
       </div>
 
       <StatsBar total={processedData.counts.total} byDepartment={processedData.counts.byDepartment} />

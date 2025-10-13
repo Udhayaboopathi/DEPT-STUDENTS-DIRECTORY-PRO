@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { Suspense } from "react";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
@@ -22,7 +23,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body suppressHydrationWarning className={`${inter.variable} antialiased bg-gray-50 min-h-screen flex flex-col`}>
-        <Navbar />
+        <Suspense fallback={<div className="h-16 bg-white border-b"></div>}>
+          <Navbar />
+        </Suspense>
         <main className="flex-1">
           {children}
         </main>

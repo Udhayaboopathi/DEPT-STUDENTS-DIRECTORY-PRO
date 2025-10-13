@@ -39,3 +39,5 @@ export const DEPARTMENT_THEME: Record<Department, { primary: string; ring: strin
   MCA: { primary: "green-600", ring: "green-300" },
   "M.Sc DS": { primary: "orange-600", ring: "orange-300" },
 };
+
+export type SortOption = "A-Z" | "Department" | "Domain count";

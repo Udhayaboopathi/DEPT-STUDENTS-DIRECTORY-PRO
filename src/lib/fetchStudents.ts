@@ -9,7 +9,7 @@ const CSV_URL =
 
 // Simple in-memory cache for server runtime
 let cache: { data: StudentsResponse; ts: number } | null = null;
-const CACHE_TTL_MS = 1000 * 60; // 1 minute
+const CACHE_TTL_MS = 1000 * 60; // 5 minutes
 
 function normStr(v?: string): string {
   return (v ?? "").toString().trim();
@@ -143,41 +143,4 @@ async function fetchCsvWithRetry(url: string, retries: number, timeoutMs: number
   throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
 }
 
-export function groupByDomain(list: Student[]): Record<string, Student[]> {
-  const map: Record<string, Student[]> = {};
-  for (const s of list) {
-    const items = s.interestedDomain
-      ? s.interestedDomain
-          .split(/[,/\n]|\band\b/i)
-          .map((d: string) => d.trim())
-          .filter(Boolean)
-      : ["Unspecified"];
-    if (items.length === 0) items.push("Unspecified");
-    for (const tag of items) {
-      const key = tag;
-      if (!map[key]) map[key] = [];
-      map[key].push(s);
-    }
-  }
-  return map;
-}
 
-export type SortOption = "A-Z" | "Department" | "Domain count";
-
-export function sortStudents(list: Student[], by: SortOption): Student[] {
-  const arr = [...list];
-  switch (by) {
-    case "A-Z":
-      return arr.sort((a, b) => a.name.localeCompare(b.name));
-    case "Department":
-      return arr.sort((a, b) => a.department.localeCompare(b.department) || a.name.localeCompare(b.name));
-    case "Domain count":
-      return arr.sort((a, b) => {
-        const cA = (a.interestedDomain.match(/[,/]|\band\b/gi)?.length ?? 0) + 1;
-        const cB = (b.interestedDomain.match(/[,/]|\band\b/gi)?.length ?? 0) + 1;
-        return cB - cA || a.name.localeCompare(b.name);
-      });
-    default:
-      return arr;
-  }
-}
